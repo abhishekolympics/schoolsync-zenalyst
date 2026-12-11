@@ -1,0 +1,6 @@
+target-version = "py311"
+line-length = 120
+extend-exclude = ["seed", "tests/public"]  # given by the starter, kept unchanged
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "BLE"]
