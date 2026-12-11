@@ -41,7 +41,10 @@ def test_a_statement_over_the_limit_is_cancelled_and_the_connection_stays_usable
 def test_an_idle_transaction_is_ended_its_locks_released_and_the_pool_replaces_the_connection(db_url, db):
     pool = open_pool(db_url, 1, idle_in_transaction_timeout_ms=300)
     try:
-        with pytest.raises(psycopg.OperationalError), pool.connection() as conn, conn.transaction():
+        # The client sees either PostgreSQL's message (IdleInTransactionSessionTimeout, SQLSTATE 25P03, which
+        # psycopg files under InternalError) or, if the socket closes first, an OperationalError.
+        with pytest.raises((psycopg.errors.IdleInTransactionSessionTimeout, psycopg.OperationalError)), \
+                pool.connection() as conn, conn.transaction():
             conn.execute("SELECT pg_advisory_xact_lock(424242)")  # as if a request held a lock and hung
             time.sleep(1.0)
             assert db.execute("SELECT pg_try_advisory_xact_lock(424242)").fetchone()[0]  # already released
